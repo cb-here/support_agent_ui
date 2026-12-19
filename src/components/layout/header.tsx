@@ -17,7 +17,7 @@ export function Header({ className, children, ...props }: HeaderProps) {
   return (
     <header
       className={cn(
-        'sticky top-0 z-50 h-16 rounded-t-[inherit]',
+        'sticky top-0 z-50 h-16 rounded-t-[inherit] border-b',
         scrolled && 'shadow',
         className
       )}

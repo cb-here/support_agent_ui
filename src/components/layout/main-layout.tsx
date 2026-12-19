@@ -5,6 +5,7 @@ import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/layout/app-sidebar'
 import { Header } from '@/components/layout/header'
 import { ThemeSwitch } from '@/components/theme-switch'
+import { ProfileDropdown } from '@/components/profile-dropdown'
 import { SkipToMain } from '@/components/skip-to-main'
 
 type MainLayoutProps = {
@@ -20,8 +21,9 @@ export function MainLayout({ children }: MainLayoutProps) {
         <AppSidebar />
         <SidebarInset className='@container/content'>
           <Header>
-            <div className='ms-auto'>
+            <div className='ms-auto flex items-center gap-4'>
               <ThemeSwitch />
+              <ProfileDropdown />
             </div>
           </Header>
           <main
