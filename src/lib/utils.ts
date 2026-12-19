@@ -19,3 +19,12 @@ const dateFormatter = new Intl.DateTimeFormat('en-IN', {
 export function formatDate(value: string | null | undefined) {
   return value ? dateFormatter.format(new Date(value)) : '-'
 }
+
+const currencyFormatter = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+})
+
+export function formatPaise(paise: number) {
+  return currencyFormatter.format(paise / 100)
+}
