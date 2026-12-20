@@ -10,6 +10,7 @@ import { NotFoundError } from '@/features/errors/not-found-error'
 import { UnauthorisedError } from '@/features/errors/unauthorized-error'
 import { Refunds } from '@/features/refunds'
 import { Threads } from '@/features/threads'
+import { ThreadDetail } from '@/features/threads/detail'
 
 function RootLayout() {
   return (
@@ -42,6 +43,7 @@ export const router = createBrowserRouter([
         loader: requireAgent,
         children: [
           { index: true, element: <Threads /> },
+          { path: 'threads/:threadId', element: <ThreadDetail /> },
           { path: 'refunds', element: <Refunds /> },
         ],
       },

@@ -19,6 +19,7 @@ type CommonTableProps<T> = {
   emptyState?: React.ReactNode
   className?: string
   actionsWidth?: number
+  onRowClick?: (item: T) => void
 }
 
 const cellBorder = 'border-b border-r border-border last:border-r-0'
@@ -33,6 +34,7 @@ export default function CommonTable<T>({
   emptyState = 'No data available',
   className,
   actionsWidth = 110,
+  onRowClick,
 }: CommonTableProps<T>) {
   const columnCount = headers.length + (actions ? 1 : 0)
   const widthStyle = (width?: number) => (width ? { width, minWidth: width, maxWidth: width } : undefined)
@@ -96,7 +98,19 @@ export default function CommonTable<T>({
             </tr>
           ) : (
             data.map((item, rowIdx) => (
-              <tr key={String(item[rowIdAccessor] ?? rowIdx)} className='group'>
+              <tr
+                key={String(item[rowIdAccessor] ?? rowIdx)}
+                className={cn('group', onRowClick && 'cursor-pointer')}
+                onClick={onRowClick ? () => onRowClick(item) : undefined}
+                onKeyDown={
+                  onRowClick
+                    ? (event) => {
+                        if (event.key === 'Enter') onRowClick(item)
+                      }
+                    : undefined
+                }
+                tabIndex={onRowClick ? 0 : undefined}
+              >
                 {headers.map((header, idx) => (
                   <td
                     key={idx}
@@ -120,6 +134,7 @@ export default function CommonTable<T>({
                       'z-10 bg-background px-4 py-3 text-center transition-colors md:sticky md:right-0',
                       rowHover
                     )}
+                    onClick={(event) => event.stopPropagation()}
                   >
                     <div className='inline-flex items-center justify-center gap-1'>{actions(item)}</div>
                   </td>

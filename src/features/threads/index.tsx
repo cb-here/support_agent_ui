@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import CommonTable from '@/components/common-table'
 import Search from '@/components/search'
@@ -11,6 +12,7 @@ import type { Thread, ThreadListParams, ThreadStatus } from './type'
 const statusOptions = Object.entries(statusConfig) as [ThreadStatus, (typeof statusConfig)[ThreadStatus]][]
 
 export function Threads() {
+  const navigate = useNavigate()
   const [threadsData, setThreadsData] = useState<Thread[]>([])
   const [loading, setLoading] = useState(false)
 
@@ -99,6 +101,7 @@ export function Threads() {
         data={threadsData}
         loading={loading}
         rowIdAccessor='id'
+        onRowClick={(thread) => navigate(`/threads/${thread.id}`)}
         emptyState={params.search || params.status !== 'all' ? 'No threads match your filters' : 'No threads yet'}
       />
 

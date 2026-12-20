@@ -22,3 +22,15 @@ export type ThreadListParams = {
   search: string
   status: ThreadStatus | 'all'
 }
+
+export type MessageRole = 'customer' | 'bot' | 'human_agent'
+
+export type ThreadMessage = {
+  role: MessageRole
+  content: string
+}
+
+export type ThreadMessagesResponse = {
+  thread_id: string
+  messages: ThreadMessage[]
+}
