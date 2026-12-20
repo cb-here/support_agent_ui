@@ -2,13 +2,11 @@ import { useState } from 'react'
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useNavigate } from 'react-router'
 import { isAxiosError } from 'axios'
 import { Loader2, LogIn } from 'lucide-react'
 import { toast } from 'sonner'
+import type { LoginInput } from '@/features/auth/types'
 import { cn } from '@/lib/utils'
-import { safeRedirect } from '@/lib/session'
-import { useAuth } from '@/context/auth-provider'
 import { Button } from '@/components/ui/button'
 import {
   Form,
@@ -28,8 +26,8 @@ const formSchema = z.object({
   password: z.string().min(1, 'Please enter your password.'),
 })
 
-interface SignInFormProps extends React.HTMLAttributes<HTMLFormElement> {
-  redirectTo?: string | null
+interface SignInFormProps extends Omit<React.HTMLAttributes<HTMLFormElement>, 'onSubmit'> {
+  onSignIn: (data: LoginInput) => Promise<void>
 }
 
 function loginErrorMessage(error: unknown): string {
@@ -42,12 +40,10 @@ function loginErrorMessage(error: unknown): string {
 
 export function SignInForm({
   className,
-  redirectTo,
+  onSignIn,
   ...props
 }: SignInFormProps) {
   const [isLoading, setIsLoading] = useState(false)
-  const navigate = useNavigate()
-  const { signIn } = useAuth()
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -60,9 +56,7 @@ export function SignInForm({
   async function onSubmit(data: z.infer<typeof formSchema>) {
     setIsLoading(true)
     try {
-      const user = await signIn(data)
-      toast.success(`Welcome back, ${user.email}!`)
-      navigate(safeRedirect(redirectTo ?? null), { replace: true })
+      await onSignIn(data)
     } catch (error) {
       form.resetField('password')
       toast.error(loginErrorMessage(error))
