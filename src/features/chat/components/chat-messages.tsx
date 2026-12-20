@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Bot, Headset } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { ChatMessage } from '../type'
+import { ChatMarkdown } from './chat-markdown'
 
 type ChatMessagesProps = {
   messages: ChatMessage[]
@@ -41,11 +42,11 @@ function MessageBubble({ message }: { message: ChatMessage }) {
         <span className='px-1 text-xs text-muted-foreground'>{isAgent ? 'Support agent' : 'Assistant'}</span>
         <div
           className={cn(
-            'rounded-2xl rounded-bl-sm px-4 py-2 text-sm break-words whitespace-pre-wrap',
-            isAgent ? 'border border-primary/30 bg-primary/10' : 'bg-muted'
+            'rounded-2xl rounded-bl-sm px-4 py-2 text-sm break-words',
+            isAgent ? 'border border-primary/30 bg-primary/10 whitespace-pre-wrap' : 'bg-muted'
           )}
         >
-          {message.content}
+          {isAgent ? message.content : <ChatMarkdown content={message.content} />}
         </div>
       </div>
     </div>

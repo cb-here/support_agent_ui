@@ -6,12 +6,12 @@ import { toast } from 'sonner'
 import { clearCustomerSession, getCustomerSession } from '@/lib/session'
 import { Logo } from '@/assets/logo'
 import { Button } from '@/components/ui/button'
-import { fetchChatMessages, sendChatMessage } from './api'
+import { ChatStreamError, fetchChatMessages, streamChatMessage } from './api'
 import { ChatComposer } from './components/chat-composer'
 import { ChatMessages } from './components/chat-messages'
 import { ChatWelcome } from './components/chat-welcome'
 import { clearChatThreadId, getChatThreadId, saveChatThreadId } from './storage'
-import type { ChatMessage, ChatStatus } from './type'
+import type { ChatMessage, ChatSendResponse, ChatStatus } from './type'
 
 const POLL_INTERVAL = 5000
 
@@ -20,7 +20,12 @@ const statusNotes: Partial<Record<ChatStatus, { icon: typeof Clock; text: string
   human: { icon: Headset, text: 'A support agent has joined the conversation.' },
 }
 
-const errorStatus = (error: unknown) => (isAxiosError(error) ? error.response?.status : undefined)
+const errorStatus = (error: unknown) => {
+  if (error instanceof ChatStreamError) return error.status
+  return isAxiosError(error) ? error.response?.status : undefined
+}
+
+const isAbortError = (error: unknown) => error instanceof DOMException && error.name === 'AbortError'
 
 export function Chat() {
   const session = getCustomerSession()
@@ -45,6 +50,9 @@ function ChatScreen({ customerId, email }: ChatScreenProps) {
   const sendingRef = useRef(false)
   const versionRef = useRef(0)
   const hasFetchedInitialData = useRef(false)
+  const abortRef = useRef<AbortController | null>(null)
+
+  useEffect(() => () => abortRef.current?.abort(), [])
 
   const resetConversation = () => {
     versionRef.current += 1
@@ -98,23 +106,79 @@ function ChatScreen({ customerId, email }: ChatScreenProps) {
     setSending(true)
     setMessages((prev) => [...prev, { role: 'customer', content: text }])
 
-    try {
-      const response = await sendChatMessage({ message: text, thread_id: threadId })
-      if (response.thread_id !== threadId) {
-        saveChatThreadId(customerId, response.thread_id)
-        setThreadId(response.thread_id)
-      }
-      setStatus(response.status)
+    const controller = new AbortController()
+    abortRef.current = controller
+    const stream = {
+      threadId: null as string | null,
+      replyStarted: false,
+      result: null as ChatSendResponse | null,
+    }
 
-      if (response.status === 'bot') {
-        const reply = response.reply
-        if (reply) setMessages((prev) => [...prev, { role: 'bot', content: reply }])
-      } else {
-        const data = await fetchChatMessages(response.thread_id)
+    const syncMessages = async (id: string) => {
+      try {
+        const data = await fetchChatMessages(id)
         setMessages(data.messages)
+      } catch {
+        return
+      }
+    }
+
+    try {
+      await streamChatMessage(
+        { message: text, thread_id: threadId },
+        (event) => {
+          if (event.event === 'start') {
+            stream.threadId = event.data.thread_id
+            if (stream.threadId !== threadId) {
+              saveChatThreadId(customerId, stream.threadId)
+              setThreadId(stream.threadId)
+            }
+          } else if (event.event === 'token') {
+            const chunk = event.data.text
+            if (stream.replyStarted) {
+              setMessages((prev) => {
+                const last = prev[prev.length - 1]
+                return [...prev.slice(0, -1), { ...last, content: last.content + chunk }]
+              })
+            } else {
+              stream.replyStarted = true
+              setMessages((prev) => [...prev, { role: 'bot', content: chunk }])
+            }
+          } else if (event.event === 'done') {
+            stream.result = event.data
+          }
+        },
+        controller.signal
+      )
+
+      const result = stream.result
+      if (!result) {
+        toast.error('The assistant could not reply right now. Please try again.')
+        if (stream.threadId) await syncMessages(stream.threadId)
+        return true
+      }
+
+      setStatus(result.status)
+      if (result.status === 'bot') {
+        const reply = result.reply
+        if (reply) {
+          setMessages((prev) =>
+            stream.replyStarted
+              ? [...prev.slice(0, -1), { role: 'bot', content: reply }]
+              : [...prev, { role: 'bot', content: reply }]
+          )
+        }
+      } else {
+        await syncMessages(result.thread_id)
       }
       return true
     } catch (error) {
+      if (isAbortError(error)) return false
+      if (stream.threadId) {
+        toast.error('The reply was interrupted. Showing the latest messages.')
+        await syncMessages(stream.threadId)
+        return true
+      }
       setMessages((prev) => prev.slice(0, -1))
       const code = errorStatus(error)
       if (code === 404 || code === 422) {
@@ -125,6 +189,7 @@ function ChatScreen({ customerId, email }: ChatScreenProps) {
       }
       return false
     } finally {
+      abortRef.current = null
       sendingRef.current = false
       setSending(false)
     }
@@ -136,7 +201,8 @@ function ChatScreen({ customerId, email }: ChatScreenProps) {
   }
 
   const note = status ? statusNotes[status] : undefined
-  const showTyping = sending && status !== 'waiting_for_human' && status !== 'human'
+  const waitingForReply = messages[messages.length - 1]?.role === 'customer'
+  const showTyping = sending && waitingForReply && status !== 'waiting_for_human' && status !== 'human'
 
   return (
     <div className='flex h-svh flex-col'>

@@ -24,3 +24,9 @@ export type ChatSendResponse = {
   status: ChatStatus
   thread_id: string
 }
+
+export type ChatStreamEvent =
+  | { event: 'start'; data: { thread_id: string } }
+  | { event: 'token'; data: { text: string } }
+  | { event: 'done'; data: ChatSendResponse }
+  | { event: 'error'; data: { detail: string } }
