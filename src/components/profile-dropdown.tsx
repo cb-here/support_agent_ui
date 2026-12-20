@@ -17,7 +17,7 @@ export function ProfileDropdown() {
   const [open, setOpen] = useDialogState()
   const { user } = useAuth()
   const email = user?.email ?? ''
-  const name = email.split('@')[0] || 'Agent'
+  const name = user?.name || 'Agent'
 
   return (
     <>

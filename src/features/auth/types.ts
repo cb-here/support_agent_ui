@@ -1,5 +1,12 @@
 export type AuthUser = {
   id: number
+  name: string
+  email: string
+}
+
+export type AgentMe = {
+  id: number
+  name: string
   email: string
 }
 

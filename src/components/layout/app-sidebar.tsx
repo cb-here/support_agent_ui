@@ -19,8 +19,7 @@ import { NavUser } from './nav-user'
 export function AppSidebar() {
   const { collapsible, variant } = useLayout()
   const { user } = useAuth()
-  const email = user?.email ?? ''
-  const navUser = { name: email.split('@')[0] || 'Agent', email, avatar: '' }
+  const navUser = { name: user?.name ?? 'Agent', email: user?.email ?? '', avatar: '' }
   return (
     <Sidebar collapsible={collapsible} variant={variant}>
       <SidebarHeader>
