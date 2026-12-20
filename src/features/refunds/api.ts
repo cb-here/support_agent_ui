@@ -1,5 +1,5 @@
 import axios from '@/lib/axiosInstance'
-import type { Refund, RefundListParams } from './type'
+import type { Refund, RefundDecisionInput, RefundListParams } from './type'
 
 export const fetchRefunds = async ({ page, limit, search, status }: RefundListParams): Promise<Refund[]> => {
   const response = await axios.get<Refund[]>('/refund', {
@@ -9,6 +9,14 @@ export const fetchRefunds = async ({ page, limit, search, status }: RefundListPa
       search: search.trim() || undefined,
       status: status === 'all' ? undefined : status,
     },
+  })
+  return response.data
+}
+
+export const decideRefund = async (refundId: number, { approved, note }: RefundDecisionInput): Promise<Refund> => {
+  const response = await axios.post<Refund>(`/refund/${refundId}/decision`, {
+    approved,
+    note: note.trim() || null,
   })
   return response.data
 }

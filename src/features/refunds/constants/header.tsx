@@ -44,7 +44,7 @@ export const refundHeaders: HeaderType<Refund>[] = [
   {
     label: 'Reviewed by',
     width: 160,
-    render: (refund) => refund.reviewed_by ?? '-',
+    render: (refund) => refund.reviewed_by_agent?.name ?? '-',
   },
   {
     label: 'Requested',

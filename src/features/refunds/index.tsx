@@ -3,9 +3,11 @@ import { toast } from 'sonner'
 import CommonTable from '@/components/common-table'
 import Search from '@/components/search'
 import TableFooter from '@/components/table-footer'
+import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { Refund, RefundListParams, RefundStatus } from './type'
 import { fetchRefunds } from './api'
+import { DecisionDialog, type PendingDecision } from './components/decision-dialog'
 import { refundHeaders, statusConfig } from './constants/header'
 
 const statusOptions = Object.entries(statusConfig) as [RefundStatus, (typeof statusConfig)[RefundStatus]][]
@@ -13,6 +15,7 @@ const statusOptions = Object.entries(statusConfig) as [RefundStatus, (typeof sta
 export function Refunds() {
   const [refundsData, setRefundsData] = useState<Refund[]>([])
   const [loading, setLoading] = useState(false)
+  const [pendingDecision, setPendingDecision] = useState<PendingDecision | null>(null)
 
   const [params, setParams] = useState<RefundListParams>({ page: 1, limit: 10, search: '', status: 'pending' })
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -99,6 +102,21 @@ export function Refunds() {
         data={refundsData}
         loading={loading}
         rowIdAccessor='id'
+        actionsWidth={190}
+        actions={(refund) =>
+          refund.status === 'pending' ? (
+            <>
+              <Button size='sm' onClick={() => setPendingDecision({ refund, approved: true })}>
+                Approve
+              </Button>
+              <Button size='sm' variant='outline' onClick={() => setPendingDecision({ refund, approved: false })}>
+                Reject
+              </Button>
+            </>
+          ) : (
+            <span className='text-muted-foreground'>-</span>
+          )
+        }
         emptyState={params.search || params.status !== 'all' ? 'No refunds match your filters' : 'No refunds yet'}
       />
 
@@ -108,6 +126,12 @@ export function Refunds() {
         currentPage={params.page}
         totalPages={totalPages}
         handlePageChange={handlePageChange}
+      />
+
+      <DecisionDialog
+        decision={pendingDecision}
+        onClose={() => setPendingDecision(null)}
+        onDecided={() => getRefunds()}
       />
     </>
   )
