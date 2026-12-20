@@ -6,17 +6,29 @@ const EMAIL_COOKIE = 'agent_email'
 export type Session = {
   token: string
   email: string
+  agentId: number
 }
 
-function readTokenExpiry(token: string): number | null {
+type TokenPayload = { exp?: number; sub?: string }
+
+function readTokenPayload(token: string): TokenPayload | null {
   try {
     const payload = token.split('.')[1]
     const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
-    const { exp } = JSON.parse(json) as { exp?: number }
-    return typeof exp === 'number' ? exp * 1000 : null
+    return JSON.parse(json) as TokenPayload
   } catch {
     return null
   }
+}
+
+function readTokenExpiry(token: string): number | null {
+  const exp = readTokenPayload(token)?.exp
+  return typeof exp === 'number' ? exp * 1000 : null
+}
+
+function readAgentId(token: string): number | null {
+  const agentId = Number(readTokenPayload(token)?.sub)
+  return Number.isInteger(agentId) && agentId > 0 ? agentId : null
 }
 
 export function getSession(): Session | null {
@@ -25,14 +37,15 @@ export function getSession(): Session | null {
   if (!token || !email) return null
 
   const expiresAt = readTokenExpiry(token)
-  if (!expiresAt || expiresAt <= Date.now()) {
+  const agentId = readAgentId(token)
+  if (!expiresAt || expiresAt <= Date.now() || !agentId) {
     clearSession()
     return null
   }
-  return { token, email: decodeURIComponent(email) }
+  return { token, email: decodeURIComponent(email), agentId }
 }
 
-export function saveSession(session: Session): void {
+export function saveSession(session: Omit<Session, 'agentId'>): void {
   const expiresAt = readTokenExpiry(session.token)
   if (!expiresAt) return
   const maxAge = Math.floor((expiresAt - Date.now()) / 1000)

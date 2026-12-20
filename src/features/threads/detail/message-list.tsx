@@ -32,7 +32,7 @@ export function MessageList({ messages }: { messages: ThreadMessage[] }) {
   }
 
   return (
-    <div className='max-h-[calc(100svh-16rem)] space-y-4 overflow-y-auto py-4 pe-2'>
+    <div className='space-y-4 py-4'>
       {messages.map((message, idx) => {
         const { label, bubble, align } = roleConfig[message.role]
         return (
@@ -44,7 +44,7 @@ export function MessageList({ messages }: { messages: ThreadMessage[] }) {
           </div>
         )
       })}
-      <div ref={bottomRef} />
+      <div ref={bottomRef} className='scroll-mb-56' />
     </div>
   )
 }

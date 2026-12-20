@@ -14,14 +14,16 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(() => {
     const session = getSession()
-    return session ? { email: session.email } : null
+    return session ? { id: session.agentId, email: session.email } : null
   })
 
   const signIn = useCallback(async (data: LoginInput) => {
     const email = data.email.trim().toLowerCase()
     const { access_token } = await login({ email, password: data.password })
     saveSession({ token: access_token, email })
-    const nextUser = { email }
+    const session = getSession()
+    if (!session) throw new Error('Invalid session token')
+    const nextUser = { id: session.agentId, email: session.email }
     setUser(nextUser)
     return nextUser
   }, [])

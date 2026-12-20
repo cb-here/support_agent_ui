@@ -11,6 +11,7 @@ import { fetchThread, fetchThreadMessages } from '../api'
 import { statusConfig } from '../constants/header'
 import type { Thread, ThreadMessage } from '../type'
 import { MessageList } from './message-list'
+import { ThreadActions } from './thread-actions'
 
 type LoadError = 'not_found' | 'failed' | null
 
@@ -49,6 +50,11 @@ function ThreadDetailContent({ threadId }: { threadId: string }) {
     hasFetchedInitialData.current = true
     getThread()
   }, [])
+
+  const handleReplySent = (thread: Thread, message: string) => {
+    setThreadData(thread)
+    setMessages((prev) => [...prev, { role: 'human_agent', content: message }])
+  }
 
   const handleRetry = () => {
     setLoading(true)
@@ -111,6 +117,14 @@ function ThreadDetailContent({ threadId }: { threadId: string }) {
             </dl>
           </div>
           <MessageList messages={messages} />
+          <div className='sticky bottom-0 z-10 -mb-6 border-t bg-background pt-4 pb-6'>
+            <ThreadActions
+              thread={threadData}
+              onThreadChange={setThreadData}
+              onReplySent={handleReplySent}
+              onStale={getThread}
+            />
+          </div>
         </>
       )}
     </>

@@ -22,3 +22,18 @@ export const fetchThreadMessages = async (threadId: string): Promise<ThreadMessa
   const response = await axios.get<ThreadMessagesResponse>(`/thread/agent/${threadId}/messages`)
   return response.data.messages
 }
+
+export const claimThread = async (threadId: string): Promise<Thread> => {
+  const response = await axios.post<Thread>(`/thread/${threadId}/claim`)
+  return response.data
+}
+
+export const replyToThread = async (threadId: string, message: string): Promise<Thread> => {
+  const response = await axios.post<Thread>(`/thread/${threadId}/reply`, { message })
+  return response.data
+}
+
+export const releaseThread = async (threadId: string, message: string): Promise<Thread> => {
+  const response = await axios.post<Thread>(`/thread/${threadId}/release`, { message: message.trim() || null })
+  return response.data
+}
